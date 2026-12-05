@@ -456,7 +456,7 @@ vec score_sp(vec betas, mat x_unique, vec ns, vec m1s, vec t1s, vec cs,
         
         t2 = (n_s / (n_s - 1.0)) * (t2 / sum_w - s2 * s3(kpp) / std::pow(sum_w, 2.0));
         t3 = (n_s / (n_s - 1.0) / 2.0) *
-          (-2.0 * s2.row(kpp).t() / sum_w - s3(kpp) / std::pow(sum_w, 2.0)) *
+          (-2.0 * s2.row(kpp).t() / sum_w - s3(kpp) * s3 / std::pow(sum_w, 2.0)) *
           s3.t() / sum_w;
         t3 = t3 + t3.t();
         
@@ -625,7 +625,7 @@ vec score_hybrid(vec par, mat x_all, mat x_unique, vec ns, vec m1s,
           
           t2 = (n_sd / (n_sd - 1.0)) * (t2 / sum_w - s2 * s3(kpp) / std::pow(sum_w, 2.0));
           t3 = (n_sd / (n_sd - 1.0) / 2.0) *
-            (-2.0 * s2.row(kpp).t() / sum_w - s3(kpp) / std::pow(sum_w, 2.0)) *
+            (-2.0 * s2.row(kpp).t() / sum_w - s3(kpp) * s3 / std::pow(sum_w, 2.0)) *
             s3.t() / sum_w;
           t3 = t3 + t3.t();
           
