@@ -33,24 +33,68 @@ make.fclogit = function(y, x, stratum = NULL) {
   c <- x.unique <- t1 <- NULL
   
   for (i in 1:n.strata) {
-    j1 <- first.i[i]
-    j2 <- last.i[i]
-    new.strata[j1:j2] <- i
-    m1[i] <- sum(y[j1:j2])
-    
-    x.this <- x[j1:j2,, drop = FALSE]
-    unique.x <- unique(x.this, margin = 1)
-    index <- match(data.frame(t(x.this)), data.frame(t(unique.x)))
-    n.c[i] <- nrow(unique.x)
-    
-    c <- c(c, as.vector(table(index)))
-    x.unique <- rbind(x.unique, unique.x)
-    tmp <- factor(y[j1:j2], levels = c(0, 1))
-    t1 <- c(t1, as.vector(table(index, tmp)[,"1"]))
+  j1 <- first.i[i]
+  j2 <- last.i[i]
+
+  new.strata[j1:j2] <- i
+  m1[i] <- sum(y[j1:j2])
+
+  x.this <- x[j1:j2, , drop = FALSE]
+  y.this <- y[j1:j2]
+
+  ## Robust row-pattern encoding
+  x.df <- as.data.frame(x.this)
+  row.key <- do.call(
+    paste,
+    c(x.df, sep = "\r")
+  )
+
+  keep.unique <- !duplicated(row.key)
+  unique.x <- x.this[keep.unique, , drop = FALSE]
+  unique.key <- row.key[keep.unique]
+
+  index <- match(row.key, unique.key)
+
+  if (anyNA(index)) {
+    stop("Internal grouping error: some rows could not be matched to unique patterns.")
   }
+
+  n.c[i] <- nrow(unique.x)
+
+  ## Use tabulate with nbins so zero/missing levels are not dropped
+  c.this <- tabulate(index, nbins = n.c[i])
+  t1.this <- numeric(n.c[i])
+  t1.tmp <- rowsum(y.this, group = index, reorder = FALSE)
+  
+  t1.this[as.integer(rownames(t1.tmp))] <- as.numeric(t1.tmp[, 1])
+
+  if (length(c.this) != n.c[i]) {
+    stop("Internal grouping error: length(c.this) != number of unique rows.")
+  }
+
+  if (length(t1.this) != n.c[i]) {
+    stop("Internal grouping error: length(t1.this) != number of unique rows.")
+  }
+
+  c <- c(c, c.this)
+  t1 <- c(t1, t1.this)
+  x.unique <- rbind(x.unique, unique.x)
+}
   
   last.unique <- cumsum(n.c)
   first.unique <- c(1, last.unique[-n.strata] + 1)
+  
+  if (length(c) != nrow(x.unique)) {
+    stop("Internal error: length(c) does not match nrow(x.unique).")
+  }
+  
+  if (length(t1) != nrow(x.unique)) {
+    stop("Internal error: length(t1) does not match nrow(x.unique).")
+  }
+  
+  if (last.unique[n.strata] != length(c)) {
+    stop("Internal error: last.unique is inconsistent with length(c).")
+  }
   
   fclogit.data <- list(y = y, x = x, strata = new.strata,
                        n.i = n.i, first.i = first.i, last.i = last.i,
